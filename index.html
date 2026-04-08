@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FIFA Watch Party — P&L</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: #0a0e1a; color: #e0e6f0;
+  min-height: 100vh; padding: 32px 16px;
+}
+h1 { text-align:center; font-size:1.5rem; color:#fff; margin-bottom:4px; }
+.sub { text-align:center; color:#4a6080; font-size:0.85rem; margin-bottom:32px; }
+
+.wrapper { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+
+.card {
+  background: #141928; border: 1px solid #1e2a42;
+  border-radius: 14px; padding: 20px;
+}
+.card h2 { font-size:0.7rem; text-transform:uppercase; letter-spacing:0.1em; color:#3a5080; margin-bottom:16px; }
+
+/* Slider rows */
+.row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; gap: 12px; }
+.row:last-child { margin-bottom: 0; }
+.row label { font-size:0.88rem; color:#8899bb; flex: 1; }
+.row .right { display:flex; align-items:center; gap:10px; flex-shrink:0; }
+.val { font-size:1rem; font-weight:700; color:#fff; min-width:52px; text-align:right; }
+
+input[type=range] {
+  -webkit-appearance: none;
+  width: 130px; height: 6px;
+  background: #1e2a42; border-radius:99px; outline:none; cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width:18px; height:18px; border-radius:50%;
+  background:#3a6fff; cursor:pointer;
+  box-shadow: 0 0 6px rgba(58,111,255,0.5);
+}
+
+/* Toggle pills */
+.toggle-group { display:flex; gap:6px; }
+.toggle-btn {
+  padding: 6px 14px; border-radius:99px; font-size:0.82rem; font-weight:600;
+  border: 1.5px solid #1e2a42; background:transparent; color:#4a6080;
+  cursor:pointer; transition: all 0.15s;
+}
+.toggle-btn.active { background:#3a6fff; border-color:#3a6fff; color:#fff; }
+
+/* Number input */
+input[type=number] {
+  width:80px; background:#0d1120; border:1px solid #1e2a42; border-radius:8px;
+  padding:7px 10px; color:#e0e6f0; font-size:0.95rem; font-weight:600;
+  outline:none; text-align:right;
+}
+input[type=number]:focus { border-color:#3a6fff; }
+.prefix { color:#4a6080; font-size:0.9rem; }
+
+/* Results */
+.results-card {
+  background:#0d1b30; border:1px solid #1e3a60;
+  border-radius:14px; padding:24px;
+}
+.results-card h2 { font-size:0.7rem; text-transform:uppercase; letter-spacing:0.1em; color:#3a6fff; margin-bottom:20px; }
+
+.big-profit {
+  text-align:center; margin-bottom:24px;
+}
+.big-profit .label { font-size:0.82rem; color:#4a6080; margin-bottom:4px; }
+.big-profit .amount { font-size:2.8rem; font-weight:800; }
+.big-profit .amount.pos { color:#22c55e; }
+.big-profit .amount.neg { color:#ef4444; }
+.big-profit .sub2 { font-size:0.82rem; color:#4a6080; margin-top:4px; }
+
+.stats-row { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-bottom:20px; }
+.stat { background:#141928; border-radius:10px; padding:12px; text-align:center; }
+.stat .slabel { font-size:0.7rem; color:#4a6080; margin-bottom:4px; }
+.stat .sval { font-size:1.05rem; font-weight:700; }
+.stat .sval.blue { color:#3a9fff; }
+.stat .sval.red { color:#ef4444; }
+.stat .sval.yel { color:#f59e0b; }
+
+.lines { border-top:1px solid #1e2a42; padding-top:16px; }
+.line { display:flex; justify-content:space-between; padding:5px 0; font-size:0.85rem; border-bottom:1px solid #0f1624; }
+.line:last-child { border:none; }
+.lname { color:#6b7a99; }
+.lamt.pos { color:#22c55e; font-weight:600; }
+.lamt.neg { color:#ef4444; font-weight:600; }
+.lamt.neu { color:#8899bb; font-weight:600; }
+
+.bar-wrap { margin-top:16px; }
+.bar-label { display:flex; justify-content:space-between; font-size:0.78rem; color:#4a6080; margin-bottom:5px; }
+.bar-bg { background:#0a0e1a; border-radius:99px; height:8px; }
+.bar-fill { height:100%; border-radius:99px; transition:width 0.3s,background 0.3s; }
+</style>
+</head>
+<body>
+
+<h1>⚽ FIFA 2026 Watch Party</h1>
+<p class="sub">Scenario calculator — tweak inputs, see profit instantly</p>
+
+<div class="wrapper">
+
+  <!-- CAPACITY -->
+  <div class="card">
+    <h2>Capacity & Attendance</h2>
+    <div class="row">
+      <label>Max capacity (people)</label>
+      <div class="right">
+        <input type="number" id="capacity" value="50" min="1" max="500">
+      </div>
+    </div>
+    <div class="row">
+      <label>Occupancy rate</label>
+      <div class="right">
+        <input type="range" id="occupancy" min="10" max="100" step="5" value="80">
+        <span class="val" id="occupancyVal">80%</span>
+      </div>
+    </div>
+    <div class="row">
+      <label>Cover charge / person</label>
+      <div class="right">
+        <span class="prefix">$</span>
+        <input type="number" id="coverCharge" value="25" min="0" step="1">
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOD -->
+  <div class="card">
+    <h2>Pizza (included in cover)</h2>
+    <div class="row">
+      <label>Slices per person</label>
+      <div class="right">
+        <div class="toggle-group" id="sliceToggle">
+          <button class="toggle-btn" onclick="setToggle('sliceToggle',this,1)">1 slice</button>
+          <button class="toggle-btn active" onclick="setToggle('sliceToggle',this,2)">2 slices</button>
+          <button class="toggle-btn" onclick="setToggle('sliceToggle',this,3)">3 slices</button>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <label>Slices per pizza</label>
+      <div class="right">
+        <input type="number" id="slicesPerPizza" value="8" min="4" max="12">
+      </div>
+    </div>
+    <div class="row">
+      <label>Cost per pizza (Costco)</label>
+      <div class="right">
+        <span class="prefix">$</span>
+        <input type="number" id="pizzaCost" value="13" min="0" step="0.5">
+      </div>
+    </div>
+  </div>
+
+  <!-- BEER -->
+  <div class="card">
+    <h2>Beer (included in cover)</h2>
+    <div class="row">
+      <label>Beers per person</label>
+      <div class="right">
+        <div class="toggle-group" id="beerToggle">
+          <button class="toggle-btn active" onclick="setToggle('beerToggle',this,1)">1 beer</button>
+          <button class="toggle-btn" onclick="setToggle('beerToggle',this,2)">2 beers</button>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <label>Cost per beer (LCBO)</label>
+      <div class="right">
+        <span class="prefix">$</span>
+        <input type="number" id="beerCost" value="2.50" step="0.25" min="0">
+      </div>
+    </div>
+  </div>
+
+  <!-- EXTRA BEER SALES -->
+  <div class="card">
+    <h2>Extra Beer Purchases (beyond cover)</h2>
+    <div class="row">
+      <label>% of guests who buy extra</label>
+      <div class="right">
+        <input type="range" id="extraBuyersPct" min="0" max="100" step="5" value="40">
+        <span class="val" id="extraBuyersPctVal">40%</span>
+      </div>
+    </div>
+    <div class="row">
+      <label>Avg extra beers bought per buyer</label>
+      <div class="right">
+        <input type="number" id="extraBeersPerBuyer" value="2" min="1" max="10">
+      </div>
+    </div>
+    <div class="row">
+      <label>Sell price per extra beer</label>
+      <div class="right">
+        <span class="prefix">$</span>
+        <input type="number" id="beerSellPrice" value="7" step="0.5" min="0">
+      </div>
+    </div>
+  </div>
+
+  <!-- FIXED COSTS -->
+  <div class="card">
+    <h2>Fixed Costs</h2>
+    <div class="row">
+      <label>Venue rental</label>
+      <div class="right">
+        <span class="prefix">$</span>
+        <input type="number" id="venue" value="0" step="50" min="0">
+      </div>
+    </div>
+    <div class="row">
+      <label>AGCO SOP permit</label>
+      <div class="right">
+        <span class="prefix">$</span>
+        <input type="number" id="sop" value="150" step="10" min="0">
+      </div>
+    </div>
+    <div class="row">
+      <label>Smart Serve (2 people)</label>
+      <div class="right">
+        <span class="prefix">$</span>
+        <input type="number" id="smartServe" value="70" step="5" min="0">
+      </div>
+    </div>
+    <div class="row">
+      <label>Other (décor, supplies, etc.)</label>
+      <div class="right">
+        <span class="prefix">$</span>
+        <input type="number" id="other" value="0" step="10" min="0">
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="results-card">
+    <h2>P&amp;L Summary</h2>
+    <div class="big-profit">
+      <div class="label">Net Profit</div>
+      <div class="amount pos" id="bigProfit">—</div>
+      <div class="sub2" id="profitNote">—</div>
+    </div>
+    <div class="stats-row">
+      <div class="stat"><div class="slabel">Revenue</div><div class="sval blue" id="s_rev">—</div></div>
+      <div class="stat"><div class="slabel">Total Costs</div><div class="sval red" id="s_cost">—</div></div>
+      <div class="stat"><div class="slabel">Per Guest</div><div class="sval yel" id="s_per">—</div></div>
+    </div>
+    <div class="lines">
+      <div class="line"><span class="lname">Guests (capacity × occupancy)</span><span class="lamt neu" id="l_guests">—</span></div>
+      <div class="line"><span class="lname">Cover charge revenue</span><span class="lamt pos" id="l_cover">—</span></div>
+      <div class="line"><span class="lname">Extra beer sales revenue</span><span class="lamt pos" id="l_beerRev">—</span></div>
+      <div class="line"><span class="lname" id="l_pizzaLabel">Pizza cost</span><span class="lamt neg" id="l_pizza">—</span></div>
+      <div class="line"><span class="lname" id="l_beerCostLabel">Beer cost (included)</span><span class="lamt neg" id="l_beerCost">—</span></div>
+      <div class="line"><span class="lname">Extra beer COGS</span><span class="lamt neg" id="l_beerCogs">—</span></div>
+      <div class="line"><span class="lname">Venue</span><span class="lamt neg" id="l_venue">—</span></div>
+      <div class="line"><span class="lname">Permits & certs</span><span class="lamt neg" id="l_permits">—</span></div>
+      <div class="line"><span class="lname">Other</span><span class="lamt neg" id="l_other">—</span></div>
+    </div>
+    <div class="bar-wrap">
+      <div class="bar-label"><span>Profit Margin</span><span id="marginPct">—</span></div>
+      <div class="bar-bg"><div class="bar-fill" id="barFill" style="width:0%"></div></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// Toggle state
+const toggleVals = { sliceToggle: 2, beerToggle: 1 };
+
+function setToggle(groupId, btn, val) {
+  toggleVals[groupId] = val;
+  document.querySelectorAll(`#${groupId} .toggle-btn`).forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  calc();
+}
+
+// Range display
+function bindRange(id, displayId, suffix) {
+  const el = document.getElementById(id);
+  el.addEventListener('input', () => {
+    document.getElementById(displayId).textContent = el.value + suffix;
+    calc();
+  });
+}
+bindRange('occupancy', 'occupancyVal', '%');
+bindRange('extraBuyersPct', 'extraBuyersPctVal', '%');
+
+// Number inputs
+document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('input', calc));
+
+const fmt  = n => '$' + Math.abs(n).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const fmtD = n => '$' + Math.abs(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+function calc() {
+  const capacity      = +document.getElementById('capacity').value || 0;
+  const occupancy     = +document.getElementById('occupancy').value / 100;
+  const coverCharge   = +document.getElementById('coverCharge').value || 0;
+
+  const slicesPerPerson  = toggleVals['sliceToggle'];
+  const slicesPerPizza   = +document.getElementById('slicesPerPizza').value || 8;
+  const pizzaCost        = +document.getElementById('pizzaCost').value || 0;
+
+  const beersPerPerson   = toggleVals['beerToggle'];
+  const beerCost         = +document.getElementById('beerCost').value || 0;
+
+  const extraBuyersPct   = +document.getElementById('extraBuyersPct').value / 100;
+  const extraBeers       = +document.getElementById('extraBeersPerBuyer').value || 0;
+  const beerSellPrice    = +document.getElementById('beerSellPrice').value || 0;
+
+  const venue     = +document.getElementById('venue').value || 0;
+  const sop       = +document.getElementById('sop').value || 0;
+  const smartServe= +document.getElementById('smartServe').value || 0;
+  const other     = +document.getElementById('other').value || 0;
+
+  // Derived
+  const guests = Math.round(capacity * occupancy);
+  const coverRevenue = guests * coverCharge;
+
+  const extraBuyers = Math.round(guests * extraBuyersPct);
+  const extraBeerRevenue = extraBuyers * extraBeers * beerSellPrice;
+  const extraBeerCOGS    = extraBuyers * extraBeers * beerCost;
+
+  const pizzasNeeded = Math.ceil((guests * slicesPerPerson) / slicesPerPizza);
+  const pizzaTotal   = pizzasNeeded * pizzaCost;
+
+  const beerIncludedCost = guests * beersPerPerson * beerCost;
+
+  const permits = sop + smartServe;
+
+  const totalRevenue = coverRevenue + extraBeerRevenue;
+  const totalCosts   = pizzaTotal + beerIncludedCost + extraBeerCOGS + venue + permits + other;
+  const netProfit    = totalRevenue - totalCosts;
+  const perGuest     = guests > 0 ? netProfit / guests : 0;
+  const margin       = totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : 0;
+
+  // Big profit
+  const bp = document.getElementById('bigProfit');
+  bp.textContent = (netProfit >= 0 ? '' : '-') + '$' + Math.abs(netProfit).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  bp.className = 'amount ' + (netProfit >= 0 ? 'pos' : 'neg');
+
+  document.getElementById('profitNote').textContent =
+    guests + ' guests · ' + (margin >= 0 ? margin.toFixed(1) + '% margin' : 'losing money');
+
+  document.getElementById('s_rev').textContent  = fmt(totalRevenue);
+  document.getElementById('s_cost').textContent = fmt(totalCosts);
+  document.getElementById('s_per').textContent  = (perGuest >= 0 ? '+' : '') + '$' + Math.abs(perGuest).toFixed(2);
+
+  document.getElementById('l_guests').textContent   = guests + ' people';
+  document.getElementById('l_cover').textContent    = '+' + fmt(coverRevenue);
+  document.getElementById('l_beerRev').textContent  = '+' + fmt(extraBeerRevenue);
+
+  document.getElementById('l_pizzaLabel').textContent = `Pizza (${pizzasNeeded} pies × ${slicesPerPerson} sl/person)`;
+  document.getElementById('l_pizza').textContent    = '-' + fmtD(pizzaTotal);
+
+  document.getElementById('l_beerCostLabel').textContent = `Beer (${beersPerPerson} × ${guests} guests)`;
+  document.getElementById('l_beerCost').textContent = '-' + fmtD(beerIncludedCost);
+
+  document.getElementById('l_beerCogs').textContent = '-' + fmtD(extraBeerCOGS);
+  document.getElementById('l_venue').textContent    = '-' + fmt(venue);
+  document.getElementById('l_permits').textContent  = '-' + fmt(permits);
+  document.getElementById('l_other').textContent    = '-' + fmt(other);
+
+  // Bar
+  const clamp = Math.max(0, Math.min(100, margin));
+  const bar = document.getElementById('barFill');
+  bar.style.width = clamp + '%';
+  bar.style.background = margin >= 25 ? '#22c55e' : margin >= 0 ? '#f59e0b' : '#ef4444';
+  document.getElementById('marginPct').textContent = margin.toFixed(1) + '%';
+}
+
+calc();
+</script>
+</body>
+</html>
